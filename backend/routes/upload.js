@@ -13,7 +13,14 @@ const storage = multer.diskStorage({
   },
 });
 
-const upload = multer({ storage });
+const upload = multer({
+  storage,
+  fileFilter: (_req, file, cb) => {
+    const allowed = ['.xlsx', '.xls'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, allowed.includes(ext));
+  },
+});
 
 // Accept any field name(s); returns map of field -> server filename
 router.post('/', upload.any(), (req, res) => {
