@@ -85,50 +85,95 @@ router.post('/bank-recon', async (req, res) => {
   }
 });
 
-// 4. Tax Comparison (auto sample)
+// Shared sender email — used by both tax-compare and send-reminders
+const SENDER_EMAIL = 'sis.sanjeev@gmail.com';
+
+// Shared transporter factory
+function makeTransporter() {
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port: parseInt(process.env.SMTP_PORT || '587', 10),
+    secure: false,
+    auth: { user: SENDER_EMAIL, pass: process.env.SMTP_PASS },
+  });
+}
+
+// Shared email sender — fires once per client, no approval needed
+async function sendClientEmails(clients, outputDir, subjectFn, bodyFn) {
+  const transporter = makeTransporter();
+  const report = [];
+  for (const c of clients) {
+    try {
+      await transporter.sendMail({
+        from: `"S.K. Sharma & Associates" <${SENDER_EMAIL}>`,
+        to: c.email,
+        subject: subjectFn(c),
+        text: bodyFn(c),
+        attachments: [{ filename: c.file, path: path.join(outputDir, c.file) }],
+      });
+      report.push({ name: c.name, email: c.email, sent: true });
+    } catch (err) {
+      report.push({ name: c.name, email: c.email, sent: false, error: err.message });
+    }
+  }
+  return report;
+}
+
+// 4. Tax Computation — per-client PDFs with CA letterhead, auto-emailed
 router.post('/tax-compare', async (req, res) => {
   try {
-    const result = await runPython('tax_compare.py', { output_dir: OUTPUTS });
-    res.json({ ok: true, ...result, download: fileUrl(req, result.file) });
+    const { invest } = req.body || {};
+    const SAMPLE_INVEST = path.join(__dirname, '..', '..', 'sample_data', 'client_investments.xlsx');
+    const investFile = invest ? path.join(UPLOADS, invest) : SAMPLE_INVEST;
+
+    const result = await runPython('tax_compare.py', {
+      output_dir: OUTPUTS,
+      invest_file: investFile,
+    });
+
+    const downloads = result.files.map((f) => fileUrl(req, f));
+
+    // Auto-email each client their personalised tax report
+    const emailReport = await sendClientEmails(
+      result.clients,
+      OUTPUTS,
+      (c) => `Your Tax Computation Statement – AY 2026-27 | S.K. Sharma & Associates`,
+      (c) => `Dear ${c.name},\n\nPlease find attached your personalised Tax Computation Statement for Assessment Year 2026-27 (Financial Year 2025-26), prepared by S.K. Sharma & Associates.\n\n` +
+              `Summary:\n` +
+              `  • Tax under Old Regime : ₹ ${Number(c.old_tax).toLocaleString('en-IN')}\n` +
+              `  • Tax under New Regime : ₹ ${Number(c.new_tax).toLocaleString('en-IN')}\n` +
+              `  • Recommended Regime  : ${c.regime}\n\n` +
+              `Kindly review the attached statement. For any queries, please feel free to reach out to us.\n\n` +
+              `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants\nMumbai – 400 021\nTel: +91 22 4012 3456`,
+    );
+
+    res.json({
+      ok: true,
+      count: result.files.length,
+      downloads,
+      emailReport,
+      clients: result.clients,
+    });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
 });
 
-// 5. GST Reminders - generate PDFs and auto-send emails from sis.sanjeev@gmail.com
-const SENDER_EMAIL = 'sis.sanjeev@gmail.com';
+// 5. GST Reminders — auto-send emails from sis.sanjeev@gmail.com
 
 router.post('/send-reminders', async (req, res) => {
   try {
     const result = await runPython('reminders.py', { output_dir: OUTPUTS });
     const downloads = result.files.map((f) => fileUrl(req, f));
 
-    // Auto-send emails — no user approval required
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
-      port: parseInt(process.env.SMTP_PORT || '587', 10),
-      secure: false,
-      auth: {
-        user: SENDER_EMAIL,
-        pass: process.env.SMTP_PASS,
-      },
-    });
-
-    const emailReport = [];
-    for (const c of result.clients) {
-      try {
-        await transporter.sendMail({
-          from: `"CA Office" <${SENDER_EMAIL}>`,
-          to: c.email,
-          subject: `GST Filing Reminder - ${c.month}`,
-          text: `Dear ${c.name},\n\nThis is a reminder that your GST filing for ${c.month} is pending. Please find the attached reminder letter.\n\nKindly share the required documents at the earliest to avoid late fees or penalties.\n\nRegards,\nCA Office`,
-          attachments: [{ filename: c.file, path: path.join(OUTPUTS, c.file) }],
-        });
-        emailReport.push({ name: c.name, email: c.email, sent: true });
-      } catch (err) {
-        emailReport.push({ name: c.name, email: c.email, sent: false, error: err.message });
-      }
-    }
+    const emailReport = await sendClientEmails(
+      result.clients,
+      OUTPUTS,
+      (c) => `GST Filing Reminder – ${c.month} | S.K. Sharma & Associates`,
+      (c) => `Dear ${c.name},\n\nThis is a reminder that your GST return for ${c.month} is pending.\n\n` +
+             `Please share the required documents at the earliest to avoid late fees or penalties under the GST Act.\n\n` +
+             `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
+    );
 
     res.json({ ok: true, count: result.files.length, downloads, emailReport });
   } catch (e) {

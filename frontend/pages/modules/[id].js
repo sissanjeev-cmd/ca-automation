@@ -35,9 +35,14 @@ const MODULES_CONFIG = {
   },
   'tax-compare': {
     title: 'Tax Computation',
-    desc: 'Compare tax liability under Old and New regimes (FY 2025-26 simplified).',
-    uploads: false,
+    desc: 'Generates per-client Tax Computation Statements (Old vs New Regime, AY 2026-27) on CA firm letterhead and auto-emails each client their PDF report.',
+    uploads: true,
+    optional: true,
+    files: [
+      { name: 'invest', label: 'Client Investments Excel (optional — uses sample_data if skipped)' },
+    ],
     endpoint: 'tax-compare',
+    type: 'tax',
   },
   'send-reminders': {
     title: 'GST Reminders',
