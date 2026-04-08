@@ -97,8 +97,22 @@ export default function ModuleRunner({ module, endpoint }) {
 
       {/* Error */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-lg text-sm">
-          <strong>Error:</strong> {error}
+        <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-lg text-sm space-y-2">
+          <p><strong>Error:</strong> {error}</p>
+          {error.includes('SMTP') && (
+            <div className="bg-red-100 rounded p-3 text-xs space-y-1">
+              <p className="font-semibold">📧 How to fix SMTP (Gmail App Password):</p>
+              <ol className="list-decimal list-inside space-y-1 text-red-700">
+                <li>Enable 2-Step Verification on <strong>sis.sanjeev@gmail.com</strong></li>
+                <li>Go to <a href="https://myaccount.google.com/apppasswords" target="_blank" className="underline">myaccount.google.com/apppasswords</a></li>
+                <li>Create an App Password → copy the 16-character code</li>
+                <li>Open <code className="bg-red-200 px-1 rounded">backend/.env</code> and set:<br/>
+                  <code className="bg-red-200 px-1 rounded">SMTP_PASS=xxxx xxxx xxxx xxxx</code>
+                </li>
+                <li>Restart the backend: <code className="bg-red-200 px-1 rounded">npm start</code></li>
+              </ol>
+            </div>
+          )}
         </div>
       )}
 

@@ -37,6 +37,17 @@ function fileUrl(req, name) {
   return `${req.protocol}://${req.get('host')}/outputs/${name}`;
 }
 
+// Validates SMTP is configured before attempting any email send
+function assertSmtp() {
+  const pass = process.env.SMTP_PASS || '';
+  if (!pass || pass === 'your-16-char-gmail-app-password') {
+    throw new Error(
+      'SMTP not configured. Open backend/.env and set SMTP_PASS to your Gmail App Password. ' +
+      'Generate one at: https://myaccount.google.com/apppasswords (requires 2FA enabled on sis.sanjeev@gmail.com)'
+    );
+  }
+}
+
 // 1. GST Compliance - invoice match
 router.post('/gst-match', async (req, res) => {
   try {
@@ -100,6 +111,7 @@ function makeTransporter() {
 
 // Shared email sender — fires once per client, no approval needed
 async function sendClientEmails(clients, outputDir, subjectFn, bodyFn) {
+  assertSmtp();
   const transporter = makeTransporter();
   const report = [];
   for (const c of clients) {
