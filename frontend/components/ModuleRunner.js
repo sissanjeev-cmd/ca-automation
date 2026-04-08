@@ -1,116 +1,155 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import axios from 'axios';
 
-const API = process.env.NEXT_PUBLIC_API || 'http://localhost:5000';
+const API_URL = 'http://localhost:5000';
 
-export default function ModuleRunner({ title, description, fields, processPath, autoRun = false }) {
+export default function ModuleRunner({ module, endpoint }) {
   const [files, setFiles] = useState({});
-  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const fileInputs = useRef({});
 
-  async function handleRun() {
-    setBusy(true);
-    setResult(null);
+  const handleFileChange = (fieldName, e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setFiles((prev) => ({ ...prev, [fieldName]: file }));
+    }
+  };
+
+  const handleRun = async () => {
+    setLoading(true);
     setError(null);
+    setResult(null);
+
     try {
-      let body = {};
-      if (!autoRun) {
-        // Upload files first
-        const fd = new FormData();
-        for (const f of fields) {
-          if (!files[f.name]) throw new Error(`Missing file: ${f.label}`);
-          fd.append(f.name, files[f.name]);
-        }
-        const upRes = await fetch(`${API}/upload`, { method: 'POST', body: fd });
-        const up = await upRes.json();
-        if (!up.ok) throw new Error('Upload failed');
-        body = up.files;
+      let data;
+
+      if (module.uploads) {
+        const formData = new FormData();
+        Object.entries(files).forEach(([key, file]) => {
+          formData.append(key, file);
+        });
+        const uploadRes = await axios.post(`${API_URL}/upload`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        data = uploadRes.data.files;
       }
 
-      const procRes = await fetch(`${API}${processPath}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const data = await procRes.json();
-      if (!procRes.ok) throw new Error(data.error || 'Processing failed');
-      setResult(data);
-    } catch (e) {
-      setError(e.message);
+      const processRes = await axios.post(`${API_URL}/process/${endpoint}`, data || {});
+      setResult(processRes.data);
+    } catch (err) {
+      setError(err.response?.data?.error || err.message || 'An error occurred');
     } finally {
-      setBusy(false);
+      setLoading(false);
     }
-  }
+  };
+
+  const canRun = !module.uploads || Object.keys(files).length === module.files?.length;
 
   return (
-    <div className="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
-      <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
-      <p className="mt-1 text-slate-500">{description}</p>
-
-      {!autoRun && (
-        <div className="mt-6 space-y-4">
-          {fields.map((f) => (
-            <div key={f.name}>
-              <label className="block text-sm font-medium text-slate-700">{f.label}</label>
-              <input
-                type="file"
-                accept=".xlsx,.xls"
-                onChange={(e) => setFiles((prev) => ({ ...prev, [f.name]: e.target.files[0] }))}
-                className="mt-1 block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-indigo-700 hover:file:bg-indigo-100"
-              />
-            </div>
-          ))}
+    <div className="space-y-6">
+      {module.uploads && (
+        <div className="bg-white p-6 rounded-lg border border-gray-200">
+          <h3 className="font-semibold mb-4">Upload Files</h3>
+          <div className="space-y-4">
+            {module.files.map((file) => (
+              <div key={file.name}>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  {file.label}
+                </label>
+                <input
+                  ref={(el) => (fileInputs.current[file.name] = el)}
+                  type="file"
+                  accept=".xlsx,.xls"
+                  onChange={(e) => handleFileChange(file.name, e)}
+                  className="block w-full border border-gray-300 rounded-md p-2 text-sm"
+                />
+                {files[file.name] && (
+                  <p className="mt-1 text-sm text-green-600">
+                    ✓ {files[file.name].name}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
-      <div className="mt-6 flex items-center gap-3">
-        <button
-          onClick={handleRun}
-          disabled={busy}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-60"
-        >
-          {busy && (
-            <span className="inline-block h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-          )}
-          {busy ? 'Processing...' : 'Run'}
-        </button>
-        <a href="/" className="text-sm text-slate-500 hover:underline">← Back to dashboard</a>
-      </div>
+      <button
+        onClick={handleRun}
+        disabled={loading || !canRun}
+        className={`w-full btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2`}
+      >
+        {loading && <span className="spinner" />}
+        {loading ? 'Processing...' : 'Run'}
+      </button>
 
-      {error && <div className="mt-6 rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">{error}</div>}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-lg text-sm">
+          <strong>Error:</strong> {error}
+        </div>
+      )}
 
       {result && (
-        <div className="mt-6 rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-sm">
-          <div className="font-medium text-emerald-800">Done.</div>
-          {result.download && (
-            <a
-              href={result.download.startsWith('http') ? result.download : `${API}${result.download}`}
-              className="mt-2 inline-block text-indigo-600 hover:underline"
-              target="_blank"
-              rel="noreferrer"
-            >
-              ⬇ Download output
-            </a>
-          )}
-          {result.downloads && (
-            <ul className="mt-2 space-y-1">
-              {result.downloads.map((d) => (
-                <li key={d}>
-                  <a href={d} className="text-indigo-600 hover:underline" target="_blank" rel="noreferrer">
-                    ⬇ {d.split('/').pop()}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="bg-green-50 border border-green-200 p-6 rounded-lg">
+          <h3 className="font-semibold text-green-900 mb-3">✓ Success!</h3>
+          
           {result.summary && (
-            <pre className="mt-3 bg-white border border-slate-200 rounded p-2 text-xs text-slate-600">
-              {JSON.stringify(result.summary, null, 2)}
-            </pre>
+            <div className="mb-4">
+              <h4 className="font-medium text-sm text-gray-700 mb-2">Summary:</h4>
+              <div className="bg-white p-3 rounded text-sm space-y-1">
+                {Object.entries(result.summary).map(([key, val]) => (
+                  <div key={key} className="flex justify-between">
+                    <span>{key}</span>
+                    <span className="font-semibold">{val}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
+
+          {result.rows && (
+            <div className="mb-4 text-sm text-gray-700">
+              <strong>{result.rows}</strong> records processed
+            </div>
+          )}
+
           {result.recommendation && (
-            <div className="mt-2">
-              Recommendation: <b>{result.recommendation}</b>
+            <div className="mb-4 text-sm text-gray-700">
+              <strong>Recommendation:</strong> {result.recommendation}
+              <br />
+              <strong>Old Regime Tax:</strong> ₹{result.old_tax?.toLocaleString('en-IN')}
+              <br />
+              <strong>New Regime Tax:</strong> ₹{result.new_tax?.toLocaleString('en-IN')}
+            </div>
+          )}
+
+          {result.count && (
+            <div className="mb-4 text-sm text-gray-700">
+              <strong>{result.count}</strong> reminders generated
+            </div>
+          )}
+
+          {(result.download || result.downloads) && (
+            <div className="mt-4">
+              <h4 className="font-medium text-sm text-gray-700 mb-2">Downloads:</h4>
+              <div className="space-y-2">
+                {result.download && (
+                  <a
+                    href={result.download}
+                    download
+                    className="block btn-secondary text-center text-sm"
+                  >
+                    📥 Download Output
+                  </a>
+                )}
+                {result.downloads?.map((url, i) => (
+                  <a key={i} href={url} download className="block btn-secondary text-center text-sm">
+                    📥 Download {i + 1}
+                  </a>
+                ))}
+              </div>
             </div>
           )}
         </div>

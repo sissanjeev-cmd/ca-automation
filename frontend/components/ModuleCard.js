@@ -1,14 +1,26 @@
-import Link from 'next/link';
+const COLOR_MAP = {
+  blue: 'from-blue-500 to-blue-600',
+  green: 'from-green-500 to-green-600',
+  purple: 'from-purple-500 to-purple-600',
+  orange: 'from-orange-500 to-orange-600',
+  red: 'from-red-500 to-red-600',
+  indigo: 'from-indigo-500 to-indigo-600',
+};
 
-export default function ModuleCard({ id, title, description }) {
+export default function ModuleCard({ module }) {
+  const gradient = COLOR_MAP[module.color] || COLOR_MAP.blue;
+  
   return (
-    <Link
-      href={`/modules/${id}`}
-      className="block rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-indigo-400 hover:shadow-md transition"
-    >
-      <div className="text-xs font-semibold text-indigo-600 mb-2">MODULE {id}</div>
-      <div className="text-lg font-semibold text-slate-900">{title}</div>
-      <p className="mt-2 text-sm text-slate-500">{description}</p>
-    </Link>
+    <div className="group cursor-pointer">
+      <div className={`bg-gradient-to-br ${gradient} p-8 rounded-lg shadow-sm hover:shadow-lg transition-shadow h-full`}>
+        <div className="text-white">
+          <h3 className="text-xl font-bold mb-2">{module.title}</h3>
+          <p className="text-sm opacity-90 mb-4">{module.desc}</p>
+          <div className="flex items-center text-sm opacity-75 group-hover:opacity-100 transition-opacity">
+            Click to open →
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
