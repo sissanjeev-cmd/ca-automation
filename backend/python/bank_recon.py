@@ -1,7 +1,10 @@
 """Bank Reconciliation: Bank Statement vs Ledger by amount + date proximity."""
 import os
+from collections import defaultdict
 import pandas as pd
 from _util import read_payload, emit, out_path
+
+DATE_TOL_DAYS = 2
 
 
 def main():
@@ -15,26 +18,31 @@ def main():
     bank["Date"] = pd.to_datetime(bank["Date"])
     ledger["Date"] = pd.to_datetime(ledger["Date"])
 
-    DATE_TOL = pd.Timedelta(days=2)
-    used_ledger = set()
+    # Index ledger rows by rounded amount for O(1) lookup
+    by_amount = defaultdict(list)
+    for j, l in ledger.iterrows():
+        by_amount[round(float(l["Amount"]), 2)].append(j)
+
+    used = set()
     rows = []
 
-    for i, b in bank.iterrows():
+    for _, b in bank.iterrows():
+        amt = round(float(b["Amount"]), 2)
         match_idx = None
-        for j, l in ledger.iterrows():
-            if j in used_ledger:
+        for j in by_amount.get(amt, []):
+            if j in used:
                 continue
-            if round(b["Amount"], 2) == round(l["Amount"], 2) and abs(b["Date"] - l["Date"]) <= DATE_TOL:
+            if abs((b["Date"] - ledger.at[j, "Date"]).days) <= DATE_TOL_DAYS:
                 match_idx = j
                 break
         if match_idx is not None:
-            used_ledger.add(match_idx)
+            used.add(match_idx)
             rows.append([b["Date"].date(), b.get("Description", ""), "Matched", 0])
         else:
             rows.append([b["Date"].date(), b.get("Description", ""), "Unmatched (Bank)", b["Amount"]])
 
     for j, l in ledger.iterrows():
-        if j not in used_ledger:
+        if j not in used:
             rows.append([l["Date"].date(), l.get("Description", ""), "Unmatched (Ledger)", l["Amount"]])
 
     df = pd.DataFrame(rows, columns=["Date", "Entry", "Status", "Difference"])
