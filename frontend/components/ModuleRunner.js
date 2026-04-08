@@ -127,7 +127,28 @@ export default function ModuleRunner({ module, endpoint }) {
 
           {result.count && (
             <div className="mb-4 text-sm text-gray-700">
-              <strong>{result.count}</strong> reminders generated
+              <strong>{result.count}</strong> reminders generated and emails dispatched from{' '}
+              <span className="font-mono text-blue-700">sis.sanjeev@gmail.com</span>
+            </div>
+          )}
+
+          {result.emailReport?.length > 0 && (
+            <div className="mb-4">
+              <h4 className="font-medium text-sm text-gray-700 mb-2">Email Delivery Report:</h4>
+              <div className="bg-white rounded border border-gray-200 divide-y divide-gray-100 text-sm">
+                {result.emailReport.map((r, i) => (
+                  <div key={i} className="flex items-center justify-between px-3 py-2">
+                    <div>
+                      <span className="font-medium">{r.name}</span>
+                      <span className="text-gray-500 ml-2">{r.email}</span>
+                    </div>
+                    {r.sent
+                      ? <span className="text-green-600 font-semibold">✓ Sent</span>
+                      : <span className="text-red-500 font-semibold" title={r.error}>✗ Failed</span>
+                    }
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

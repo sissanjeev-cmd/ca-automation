@@ -95,36 +95,41 @@ router.post('/tax-compare', async (req, res) => {
   }
 });
 
-// 5. GST Reminders - generate PDFs and (optionally) send emails
+// 5. GST Reminders - generate PDFs and auto-send emails from sis.sanjeev@gmail.com
+const SENDER_EMAIL = 'sis.sanjeev@gmail.com';
+
 router.post('/send-reminders', async (req, res) => {
   try {
-    const { send = false } = req.body || {};
     const result = await runPython('reminders.py', { output_dir: OUTPUTS });
     const downloads = result.files.map((f) => fileUrl(req, f));
 
-    let emailReport = [];
-    if (send) {
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: parseInt(process.env.SMTP_PORT || '587', 10),
-        secure: false,
-        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-      });
-      for (const c of result.clients) {
-        try {
-          await transporter.sendMail({
-            from: process.env.SMTP_FROM || process.env.SMTP_USER,
-            to: c.email,
-            subject: `GST Filing Reminder - ${c.month}`,
-            text: `Dear ${c.name},\n\nThis is a reminder that your GST filing for ${c.month} is pending. Please find the attached reminder.\n\nRegards,\nCA Office`,
-            attachments: [{ filename: c.file, path: path.join(OUTPUTS, c.file) }],
-          });
-          emailReport.push({ email: c.email, sent: true });
-        } catch (err) {
-          emailReport.push({ email: c.email, sent: false, error: err.message });
-        }
+    // Auto-send emails — no user approval required
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: parseInt(process.env.SMTP_PORT || '587', 10),
+      secure: false,
+      auth: {
+        user: SENDER_EMAIL,
+        pass: process.env.SMTP_PASS,
+      },
+    });
+
+    const emailReport = [];
+    for (const c of result.clients) {
+      try {
+        await transporter.sendMail({
+          from: `"CA Office" <${SENDER_EMAIL}>`,
+          to: c.email,
+          subject: `GST Filing Reminder - ${c.month}`,
+          text: `Dear ${c.name},\n\nThis is a reminder that your GST filing for ${c.month} is pending. Please find the attached reminder letter.\n\nKindly share the required documents at the earliest to avoid late fees or penalties.\n\nRegards,\nCA Office`,
+          attachments: [{ filename: c.file, path: path.join(OUTPUTS, c.file) }],
+        });
+        emailReport.push({ name: c.name, email: c.email, sent: true });
+      } catch (err) {
+        emailReport.push({ name: c.name, email: c.email, sent: false, error: err.message });
       }
     }
+
     res.json({ ok: true, count: result.files.length, downloads, emailReport });
   } catch (e) {
     res.status(500).json({ error: e.message });
