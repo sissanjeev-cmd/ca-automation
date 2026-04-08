@@ -110,22 +110,31 @@ function makeTransporter() {
 }
 
 // Shared email sender — fires once per client, no approval needed
+// If TEST_EMAIL is set in .env, ALL emails are redirected there (for testing).
+const TEST_EMAIL = process.env.TEST_EMAIL || '';
+
 async function sendClientEmails(clients, outputDir, subjectFn, bodyFn) {
   assertSmtp();
   const transporter = makeTransporter();
+  const isTest = Boolean(TEST_EMAIL);
   const report = [];
+
   for (const c of clients) {
+    const recipient = isTest ? TEST_EMAIL : c.email;
+    const subject   = isTest
+      ? `[TEST → ${c.email}] ${subjectFn(c)}`
+      : subjectFn(c);
     try {
       await transporter.sendMail({
-        from: `"S.K. Sharma & Associates" <${SENDER_EMAIL}>`,
-        to: c.email,
-        subject: subjectFn(c),
-        text: bodyFn(c),
+        from:        `"S.K. Sharma & Associates" <${SENDER_EMAIL}>`,
+        to:          recipient,
+        subject,
+        text:        bodyFn(c),
         attachments: [{ filename: c.file, path: path.join(outputDir, c.file) }],
       });
-      report.push({ name: c.name, email: c.email, sent: true });
+      report.push({ name: c.name, email: c.email, deliveredTo: recipient, sent: true });
     } catch (err) {
-      report.push({ name: c.name, email: c.email, sent: false, error: err.message });
+      report.push({ name: c.name, email: c.email, deliveredTo: recipient, sent: false, error: err.message });
     }
   }
   return report;

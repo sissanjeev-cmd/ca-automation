@@ -215,13 +215,25 @@ export default function ModuleRunner({ module, endpoint }) {
           {/* Email delivery report */}
           {result.emailReport?.length > 0 && (
             <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-              <div className="px-4 py-3 border-b border-gray-200 bg-gray-50">
+              <div className="px-4 py-3 border-b border-gray-200 bg-gray-50 space-y-1">
                 <h4 className="font-medium text-sm text-gray-700">
                   Email Delivery Report
                   <span className="ml-2 text-xs text-gray-500">
                     ({result.emailReport.filter(r=>r.sent).length}/{result.emailReport.length} sent)
                   </span>
                 </h4>
+                {/* Test mode banner */}
+                {result.emailReport[0]?.deliveredTo !== result.emailReport[0]?.email && (
+                  <div className="flex items-center gap-2 bg-yellow-50 border border-yellow-200 rounded px-3 py-1.5 text-xs text-yellow-800">
+                    <span>🧪</span>
+                    <span>
+                      <strong>Test Mode ON</strong> — all emails redirected to{' '}
+                      <span className="font-mono font-semibold">{result.emailReport[0]?.deliveredTo}</span>.
+                      Remove <code className="bg-yellow-100 px-1 rounded">TEST_EMAIL</code> from{' '}
+                      <code className="bg-yellow-100 px-1 rounded">backend/.env</code> to send to real clients.
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="divide-y divide-gray-100 max-h-64 overflow-y-auto">
                 {result.emailReport.map((r, i) => (

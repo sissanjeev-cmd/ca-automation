@@ -1,5 +1,6 @@
 // CA Automation Backend - Express server
-require('dotenv').config();
+// Load .env from project root (one level up from backend/)
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
