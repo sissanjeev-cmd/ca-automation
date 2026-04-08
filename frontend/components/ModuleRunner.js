@@ -123,12 +123,21 @@ export default function ModuleRunner({ module, endpoint }) {
           {/* Success banner */}
           <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
             <p className="font-semibold text-green-900">
-              ✓ Done — {result.count ?? result.files?.length ?? 1} report(s) generated
-              {result.emailReport?.length > 0 && ` and ${result.emailReport.filter(r=>r.sent).length} email(s) sent`}
+              {result.count === 0 && result.message
+                ? `✓ ${result.message}`
+                : `✓ Done — ${result.count ?? result.files?.length ?? 1} report(s) generated${result.emailReport?.length > 0 ? ` and ${result.emailReport.filter(r=>r.sent).length} email(s) sent` : ''}`
+              }
             </p>
-            <p className="text-xs text-green-700 mt-1">
-              Sent from <span className="font-mono">sis.sanjeev@gmail.com</span>
-            </p>
+            {result.totalPending > 0 && (
+              <p className="text-xs text-green-700 mt-1">
+                {result.totalPending} pending reminder(s) processed
+              </p>
+            )}
+            {(result.emailReport?.length > 0 || result.count > 0) && (
+              <p className="text-xs text-green-700 mt-1">
+                Sent from <span className="font-mono">sis.sanjeev@gmail.com</span>
+              </p>
+            )}
           </div>
 
           {/* Summary tiles */}

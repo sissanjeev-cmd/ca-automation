@@ -46,15 +46,21 @@ const MODULES_CONFIG = {
   },
   'send-reminders': {
     title: 'GST Reminders',
-    desc: 'Generate reminder PDFs for clients with pending GST filings. Optionally send via email.',
+    desc: 'Sends GST filing reminder PDFs (on CA letterhead) to all clients with pending GST returns. Marks clients as filed after email delivery.',
     uploads: false,
     endpoint: 'send-reminders',
+    type: 'reminders',
   },
   'year-end': {
     title: 'Year-End Tax',
-    desc: 'Generate year-end tax computation report.',
-    uploads: false,
+    desc: 'Generates per-client Draft Tax Computation Statements (Old vs New Regime, AY 2026-27) on CA firm letterhead and auto-emails each client with subject "Draft Tax Computation".',
+    uploads: true,
+    optional: true,
+    files: [
+      { name: 'invest', label: 'Client Investments Excel (optional — uses sample_data if skipped)' },
+    ],
     endpoint: 'year-end',
+    type: 'tax',
   },
 };
 

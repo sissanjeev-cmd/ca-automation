@@ -158,14 +158,14 @@ router.post('/tax-compare', async (req, res) => {
     const emailReport = await sendClientEmails(
       result.clients,
       OUTPUTS,
-      (c) => `Your Tax Computation Statement – AY 2026-27 | S.K. Sharma & Associates`,
-      (c) => `Dear ${c.name},\n\nPlease find attached your personalised Tax Computation Statement for Assessment Year 2026-27 (Financial Year 2025-26), prepared by S.K. Sharma & Associates.\n\n` +
+      (_c) => `Your Tax Computation Statement Old Vs New Tax Regime`,
+      (c)  => `Dear ${c.name},\n\nPlease find attached your Tax Computation Statement for Assessment Year 2026-27 (Financial Year 2025-26).\n\n` +
               `Summary:\n` +
               `  • Tax under Old Regime : ₹ ${Number(c.old_tax).toLocaleString('en-IN')}\n` +
               `  • Tax under New Regime : ₹ ${Number(c.new_tax).toLocaleString('en-IN')}\n` +
               `  • Recommended Regime  : ${c.regime}\n\n` +
-              `Kindly review the attached statement. For any queries, please feel free to reach out to us.\n\n` +
-              `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants\nMumbai – 400 021\nTel: +91 22 4012 3456`,
+              `Kindly review the attached statement. For any queries, please contact us.\n\n` +
+              `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
     );
 
     res.json({
@@ -180,33 +180,97 @@ router.post('/tax-compare', async (req, res) => {
   }
 });
 
-// 5. GST Reminders — auto-send emails from sis.sanjeev@gmail.com
+// 5. GST Reminders — reads client_master.xlsx, skips GST Return="Yes",
+//    sends emails, then marks sent clients as "Yes" in the master file.
+const SAMPLE_MASTER = path.join(__dirname, '..', '..', 'sample_data', 'client_master.xlsx');
 
 router.post('/send-reminders', async (req, res) => {
   try {
-    const result = await runPython('reminders.py', { output_dir: OUTPUTS });
+    const masterFile = SAMPLE_MASTER;
+
+    // Generate PDFs only for clients with GST Return = "No"
+    const result = await runPython('reminders.py', {
+      output_dir:  OUTPUTS,
+      master_file: masterFile,
+    });
+
+    if (result.clients.length === 0) {
+      return res.json({
+        ok: true, count: 0, downloads: [], emailReport: [],
+        message: 'No pending reminders — all clients already have GST Return = "Yes".',
+      });
+    }
+
     const downloads = result.files.map((f) => fileUrl(req, f));
 
+    // Send emails
     const emailReport = await sendClientEmails(
       result.clients,
       OUTPUTS,
-      (c) => `GST Filing Reminder – ${c.month} | S.K. Sharma & Associates`,
+      (c) => `GST Filing Reminder – ${c.month}`,
       (c) => `Dear ${c.name},\n\nThis is a reminder that your GST return for ${c.month} is pending.\n\n` +
-             `Please share the required documents at the earliest to avoid late fees or penalties under the GST Act.\n\n` +
+             `Please share the required documents at the earliest to avoid late fees or penalties under the GST Act, 2017.\n\n` +
              `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
     );
 
-    res.json({ ok: true, count: result.files.length, downloads, emailReport });
+    // Mark sent clients as "Yes" in client_master.xlsx
+    const sentNames = emailReport.filter((r) => r.sent).map((r) => r.name);
+    if (sentNames.length > 0) {
+      await runPython('update_gst_master.py', {
+        master_file: masterFile,
+        sent_names:  sentNames,
+      });
+    }
+
+    res.json({
+      ok: true,
+      count:       result.files.length,
+      totalPending: result.total_pending,
+      downloads,
+      emailReport,
+    });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
 });
 
-// 6. Year-End Tax Computation
-router.post('/year-end', async (_req, res) => {
+// 6. Year-End Tax Computation — reads client_investments.xlsx + client_master.xlsx,
+//    generates per-client CA-letterhead PDFs, emails with subject "Draft Tax Computation".
+const SAMPLE_INVEST = path.join(__dirname, '..', '..', 'sample_data', 'client_investments.xlsx');
+
+router.post('/year-end', async (req, res) => {
   try {
-    const result = await runPython('year_end.py', { output_dir: OUTPUTS });
-    res.json({ ok: true, ...result, download: `/outputs/${result.file}` });
+    const { invest } = req.body || {};
+    const investFile = invest ? path.join(UPLOADS, invest) : SAMPLE_INVEST;
+
+    const result = await runPython('year_end.py', {
+      output_dir:  OUTPUTS,
+      invest_file: investFile,
+      master_file: SAMPLE_MASTER,
+    });
+
+    const downloads = result.files.map((f) => fileUrl(req, f));
+
+    const emailReport = await sendClientEmails(
+      result.clients,
+      OUTPUTS,
+      (_c) => `Draft Tax Computation`,
+      (c)  => `Dear ${c.name},\n\nPlease find attached your Draft Tax Computation Statement for AY 2026-27 (FY 2025-26) for your review.\n\n` +
+              `Summary:\n` +
+              `  • Tax under Old Regime : ₹ ${Number(c.old_tax).toLocaleString('en-IN')}\n` +
+              `  • Tax under New Regime : ₹ ${Number(c.new_tax).toLocaleString('en-IN')}\n` +
+              `  • Recommended Regime  : ${c.regime}\n\n` +
+              `This is a draft for your review. Please revert with any corrections.\n\n` +
+              `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
+    );
+
+    res.json({
+      ok: true,
+      count: result.files.length,
+      downloads,
+      emailReport,
+      clients: result.clients,
+    });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
