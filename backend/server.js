@@ -24,6 +24,25 @@ app.use('/process', require('./routes/process'));
 
 app.get('/', (_req, res) => res.json({ status: 'ok', service: 'ca-automation' }));
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`CA Automation backend running on http://localhost:${PORT}`);
+});
+
+// Graceful error handling — no more unhandled crash on port conflict
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n❌  Port ${PORT} is already in use.`);
+    console.error(`    Run this to free it:  lsof -ti :${PORT} | xargs kill -9\n`);
+  } else {
+    console.error('Server error:', err.message);
+  }
+  process.exit(1);
+});
+
+// Clean shutdown on Ctrl+C / SIGTERM
+['SIGINT', 'SIGTERM'].forEach((sig) => {
+  process.on(sig, () => {
+    console.log(`\nShutting down cleanly (${sig})...`);
+    server.close(() => process.exit(0));
+  });
 });
