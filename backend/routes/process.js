@@ -2,7 +2,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
-const { spawn } = require('child_process');
+const { spawn, execSync } = require('child_process');
 const nodemailer = require('nodemailer');
 
 const router = express.Router();
@@ -96,6 +96,14 @@ router.post('/bank-recon', async (req, res) => {
   }
 });
 
+// Creates a zip of the given filenames (already in outputDir) and returns the zip filename
+function createZip(files, outputDir) {
+  const zipName = `reports_${Date.now()}.zip`;
+  const fileArgs = files.map((f) => `'${f}'`).join(' ');
+  execSync(`zip '${zipName}' ${fileArgs}`, { cwd: outputDir });
+  return zipName;
+}
+
 // Shared sender email — used by both tax-compare and send-reminders
 const SENDER_EMAIL = 'sis.sanjeev@gmail.com';
 
@@ -121,9 +129,7 @@ async function sendClientEmails(clients, outputDir, subjectFn, bodyFn) {
 
   for (const c of clients) {
     const recipient = isTest ? TEST_EMAIL : c.email;
-    const subject   = isTest
-      ? `[TEST → ${c.email}] ${subjectFn(c)}`
-      : subjectFn(c);
+    const subject   = subjectFn(c);
     try {
       await transporter.sendMail({
         from:        `"S.K. Sharma & Associates" <${SENDER_EMAIL}>`,
@@ -152,13 +158,11 @@ router.post('/tax-compare', async (req, res) => {
       invest_file: investFile,
     });
 
-    const downloads = result.files.map((f) => fileUrl(req, f));
-
     // Auto-email each client their personalised tax report
     const emailReport = await sendClientEmails(
       result.clients,
       OUTPUTS,
-      (_c) => `Your Tax Computation Statement Old Vs New Tax Regime`,
+      (_c) => `Tax Computation Statement Old Vs New Tax Regime`,
       (c)  => `Dear ${c.name},\n\nPlease find attached your Tax Computation Statement for Assessment Year 2026-27 (Financial Year 2025-26).\n\n` +
               `Summary:\n` +
               `  • Tax under Old Regime : ₹ ${Number(c.old_tax).toLocaleString('en-IN')}\n` +
@@ -168,10 +172,11 @@ router.post('/tax-compare', async (req, res) => {
               `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
     );
 
+    const zipName = createZip(result.files, OUTPUTS);
     res.json({
       ok: true,
       count: result.files.length,
-      downloads,
+      zipUrl: fileUrl(req, zipName),
       emailReport,
       clients: result.clients,
     });
@@ -201,8 +206,6 @@ router.post('/send-reminders', async (req, res) => {
       });
     }
 
-    const downloads = result.files.map((f) => fileUrl(req, f));
-
     // Send emails
     const emailReport = await sendClientEmails(
       result.clients,
@@ -222,11 +225,12 @@ router.post('/send-reminders', async (req, res) => {
       });
     }
 
+    const zipName = createZip(result.files, OUTPUTS);
     res.json({
       ok: true,
       count:       result.files.length,
       totalPending: result.total_pending,
-      downloads,
+      zipUrl: fileUrl(req, zipName),
       emailReport,
     });
   } catch (e) {
@@ -249,25 +253,21 @@ router.post('/year-end', async (req, res) => {
       master_file: SAMPLE_MASTER,
     });
 
-    const downloads = result.files.map((f) => fileUrl(req, f));
-
     const emailReport = await sendClientEmails(
       result.clients,
       OUTPUTS,
       (_c) => `Draft Tax Computation`,
-      (c)  => `Dear ${c.name},\n\nPlease find attached your Draft Tax Computation Statement for AY 2026-27 (FY 2025-26) for your review.\n\n` +
-              `Summary:\n` +
-              `  • Tax under Old Regime : ₹ ${Number(c.old_tax).toLocaleString('en-IN')}\n` +
-              `  • Tax under New Regime : ₹ ${Number(c.new_tax).toLocaleString('en-IN')}\n` +
-              `  • Recommended Regime  : ${c.regime}\n\n` +
-              `This is a draft for your review. Please revert with any corrections.\n\n` +
+      (c)  => `Dear ${c.name},\n\nPlease find enclosed your Tax Computation Statement for Assessment Year 2026-27 (Financial Year 2025-26) for your kind review.\n\n` +
+              `We request you to go through the enclosed computation carefully and verify the figures against your records. ` +
+              `In case you notice any discrepancies or wish to update any details, kindly revert to us at the earliest so that we may make the necessary corrections before finalisation.\n\n` +
               `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
     );
 
+    const zipName = createZip(result.files, OUTPUTS);
     res.json({
       ok: true,
       count: result.files.length,
-      downloads,
+      zipUrl: fileUrl(req, zipName),
       emailReport,
       clients: result.clients,
     });

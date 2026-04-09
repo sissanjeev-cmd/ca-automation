@@ -46,14 +46,14 @@ const MODULES_CONFIG = {
   },
   'send-reminders': {
     title: 'GST Reminders',
-    desc: 'Sends GST filing reminder PDFs (on CA letterhead) to all clients with pending GST returns. Marks clients as filed after email delivery.',
+    desc: '',
     uploads: false,
     endpoint: 'send-reminders',
     type: 'reminders',
   },
   'year-end': {
     title: 'Year-End Tax',
-    desc: 'Generates per-client Draft Tax Computation Statements (Old vs New Regime, AY 2026-27) on CA firm letterhead and auto-emails each client with subject "Draft Tax Computation".',
+    desc: 'Sends final tax computation statements to clients for review. Clients are requested to verify the enclosed computation and report any discrepancies.',
     uploads: true,
     optional: true,
     files: [
@@ -86,7 +86,7 @@ export default function ModulePage() {
             ← Back to Dashboard
           </Link>
           <h1 className="text-3xl font-bold text-gray-900 mt-2">{config.title}</h1>
-          <p className="text-gray-600 mt-1">{config.desc}</p>
+          {config.desc && <p className="text-gray-600 mt-1">{config.desc}</p>}
         </div>
       </div>
 

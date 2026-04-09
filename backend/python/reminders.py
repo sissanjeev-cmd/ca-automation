@@ -150,8 +150,8 @@ def main():
     df = pd.read_excel(master_file)
     df.columns = [c.strip() for c in df.columns]
 
-    # Only clients with GST Return = "No"
-    pending = df[df['GST Return'].astype(str).str.strip() == 'No'].copy()
+    # Only clients with GST Reminder Sent = "No"
+    pending = df[df['GST Reminder Sent'].astype(str).str.strip() == 'No'].copy()
 
     os.makedirs(output_dir, exist_ok=True)
     files, clients = [], []

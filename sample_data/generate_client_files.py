@@ -101,7 +101,7 @@ df_inv.to_excel("client_investments.xlsx", index=False)
 print(f"client_investments.xlsx — {len(df_inv)} clients, {len(df_inv.columns)} columns")
 
 # client_master.xlsx
-master = [{"Client Name": c["name"], "Email Id": c["email"], "GST Return": "No"} for c in CLIENTS]
+master = [{"Client Name": c["name"], "Email Id": c["email"], "GST Reminder Sent": "No"} for c in CLIENTS]
 pd.DataFrame(master).to_excel("client_master.xlsx", index=False)
 print(f"client_master.xlsx     — {len(master)} clients")
 print("\nSample:")

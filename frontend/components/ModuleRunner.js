@@ -169,15 +169,14 @@ export default function ModuleRunner({ module, endpoint }) {
                   Per-Client Tax Summary ({result.clients.length} clients)
                 </h4>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto max-h-48 overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-blue-900 text-white">
+                  <thead className="bg-blue-900 text-white sticky top-0">
                     <tr>
                       <th className="text-left px-3 py-2">Client</th>
                       <th className="text-right px-3 py-2">Old Regime</th>
                       <th className="text-right px-3 py-2">New Regime</th>
                       <th className="text-center px-3 py-2">Recommended</th>
-                      <th className="text-center px-3 py-2">PDF</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -194,15 +193,6 @@ export default function ModuleRunner({ module, endpoint }) {
                           }`}>
                             {c.regime}
                           </span>
-                        </td>
-                        <td className="px-3 py-2 text-center">
-                          <a
-                            href={`${API_URL}/outputs/${c.file}`}
-                            download
-                            className="text-blue-600 hover:underline text-xs"
-                          >
-                            ↓ PDF
-                          </a>
                         </td>
                       </tr>
                     ))}
@@ -244,7 +234,7 @@ export default function ModuleRunner({ module, endpoint }) {
                   </div>
                 )}
               </div>
-              <div className="divide-y divide-gray-100 max-h-64 overflow-y-auto">
+              <div className="divide-y divide-gray-100 max-h-40 overflow-y-auto">
                 {result.emailReport.map((r, i) => (
                   <div key={i} className="flex items-center justify-between px-4 py-2 text-sm">
                     <div>
@@ -262,18 +252,18 @@ export default function ModuleRunner({ module, endpoint }) {
           )}
 
           {/* Download links */}
-          {(result.download || result.downloads?.length > 0) && (
+          {(result.download || result.zipUrl) && (
             <div className="space-y-2">
               {result.download && (
                 <a href={result.download} download className="block btn-secondary text-center text-sm">
                   📥 Download Output
                 </a>
               )}
-              {result.downloads?.map((url, i) => (
-                <a key={i} href={url} download className="block btn-secondary text-center text-sm">
-                  📥 Download {i + 1}
+              {result.zipUrl && (
+                <a href={result.zipUrl} download className="block btn-primary text-center text-sm">
+                  📦 Download Zip File
                 </a>
-              ))}
+              )}
             </div>
           )}
 

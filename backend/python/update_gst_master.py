@@ -19,7 +19,7 @@ def main():
     df.columns = [c.strip() for c in df.columns]
 
     mask = df['Client Name'].str.strip().isin(sent_names)
-    df.loc[mask, 'GST Return'] = 'Yes'
+    df.loc[mask, 'GST Reminder Sent'] = 'Yes'
     updated = int(mask.sum())
 
     df.to_excel(master_file, index=False)
