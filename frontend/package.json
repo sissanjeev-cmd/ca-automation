@@ -2,7 +2,7 @@
   "name": "ca-automation-frontend",
   "version": "1.0.0",
   "scripts": {
-    "dev": "next dev",
+    "dev": "find .next/static/webpack -name '*.hot-update.*' -delete 2>/dev/null; next dev",
     "fresh": "rm -rf .next && next dev",
     "build": "next build",
     "start": "next start",
