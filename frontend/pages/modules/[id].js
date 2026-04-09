@@ -35,7 +35,7 @@ const MODULES_CONFIG = {
   },
   'tax-compare': {
     title: 'Tax Computation',
-    desc: 'Generates per-client Tax Computation Statements (Old vs New Regime, AY 2026-27) on CA firm letterhead and auto-emails each client their PDF report.',
+    desc: 'Generates per-client Tax Computation Statements (Old vs New Regime, AY 2026-27) and send emails with respective PDF reports.',
     uploads: true,
     optional: true,
     files: [
@@ -81,16 +81,16 @@ export default function ModulePage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="border-b border-gray-200 bg-white">
-        <div className="container py-6">
+        <div className="container py-3">
           <Link href="/" className="text-blue-600 hover:text-blue-700 text-sm">
             ← Back to Dashboard
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900 mt-2">{config.title}</h1>
-          {config.desc && <p className="text-gray-600 mt-1">{config.desc}</p>}
+          <h1 className="text-2xl font-bold text-gray-900 mt-1">{config.title}</h1>
+          {config.desc && <p className="text-gray-600 text-sm mt-0.5">{config.desc}</p>}
         </div>
       </div>
 
-      <div className="container py-8">
+      <div className="container py-4">
         <div className="max-w-2xl">
           <ModuleRunner module={config} endpoint={config.endpoint} />
         </div>

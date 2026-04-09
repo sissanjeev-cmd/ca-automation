@@ -54,11 +54,11 @@ export default function ModuleRunner({ module, endpoint }) {
     : !module.uploads || Object.keys(files).length === module.files?.length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
 
       {/* File uploads */}
       {module.uploads && (
-        <div className="bg-white p-6 rounded-lg border border-gray-200">
+        <div className="bg-white p-4 rounded-lg border border-gray-200">
           <h3 className="font-semibold mb-4">Upload Files</h3>
           <div className="space-y-4">
             {module.files.map((file) => (
@@ -118,10 +118,10 @@ export default function ModuleRunner({ module, endpoint }) {
 
       {/* Results */}
       {result && (
-        <div className="space-y-4">
+        <div className="space-y-3">
 
           {/* Success banner */}
-          <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
+          <div className="bg-green-50 border border-green-200 p-3 rounded-lg">
             <p className="font-semibold text-green-900">
               {result.count === 0 && result.message
                 ? `✓ ${result.message}`
@@ -142,8 +142,8 @@ export default function ModuleRunner({ module, endpoint }) {
 
           {/* Summary tiles */}
           {result.summary && (
-            <div className="bg-white p-4 rounded-lg border border-gray-200">
-              <h4 className="font-medium text-sm text-gray-700 mb-3">Summary</h4>
+            <div className="bg-white p-3 rounded-lg border border-gray-200">
+              <h4 className="font-medium text-sm text-gray-700 mb-2">Summary</h4>
               <div className="space-y-1">
                 {Object.entries(result.summary).map(([k, v]) => (
                   <div key={k} className="flex justify-between text-sm">

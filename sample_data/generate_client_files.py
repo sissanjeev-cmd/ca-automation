@@ -55,14 +55,22 @@ def r(lo, hi): return round(random.uniform(lo, hi), 2)
 def cap(v, limit): return min(round(v, 2), limit)
 
 rows = []
-for c in CLIENTS:
+for idx, c in enumerate(CLIENTS):
     gross     = r(600000, 3000000)
     basic     = round(gross * 0.50, 2)
-    hra_recd  = round(gross * 0.20, 2)
-    # HRA exempt = min(actual HRA, 50% basic, rent-10% basic)
-    rent_paid = round(basic * 0.60, 2)
-    hra_exempt= round(min(hra_recd, basic * 0.50, rent_paid - basic * 0.10), 2)
-    hra_exempt= max(0, hra_exempt)
+
+    # ~35% of clients are house-owners / self-employed — no HRA benefit.
+    # This ensures New Regime is recommended for a realistic mix of clients.
+    is_house_owner = (idx % 3 == 2)
+    if is_house_owner:
+        hra_recd  = 0.0
+        hra_exempt= 0.0
+    else:
+        hra_recd  = round(gross * 0.20, 2)
+        rent_paid = round(basic * 0.60, 2)
+        hra_exempt= round(min(hra_recd, basic * 0.50, rent_paid - basic * 0.10), 2)
+        hra_exempt= max(0, hra_exempt)
+
     other_inc = r(5000, 80000) if random.random() < 0.6 else 0
 
     dedn_80c        = cap(r(50000, 170000), 150000)
