@@ -79,7 +79,7 @@ export default function ModulePage() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50">
+    <div className="h-screen overflow-hidden flex flex-col bg-gray-50">
       <div className="flex-shrink-0 border-b border-gray-200 bg-white">
         <div className="container py-3">
           <Link href="/" className="text-blue-600 hover:text-blue-700 text-sm">
@@ -90,7 +90,7 @@ export default function ModulePage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto">
         <div className="container py-4">
           <div className="max-w-2xl">
             <ModuleRunner module={config} endpoint={config.endpoint} />
