@@ -56,8 +56,8 @@ export default function ModuleRunner({ module, endpoint }) {
   return (
     <div className="space-y-3">
 
-      {/* File uploads */}
-      {module.uploads && (
+      {/* File uploads — hidden once results are shown */}
+      {module.uploads && !result && (
         <div className="bg-white p-4 rounded-lg border border-gray-200">
           <h3 className="font-semibold mb-4">Upload Files</h3>
           <div className="space-y-4">
@@ -85,14 +85,14 @@ export default function ModuleRunner({ module, endpoint }) {
         </div>
       )}
 
-      {/* Run button */}
+      {/* Run / Run Again button */}
       <button
-        onClick={handleRun}
-        disabled={loading || !canRun}
+        onClick={result ? () => { setResult(null); setError(null); } : handleRun}
+        disabled={loading || (!result && !canRun)}
         className="w-full btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >
         {loading && <span className="spinner" />}
-        {loading ? 'Processing & Emailing...' : 'Run'}
+        {loading ? 'Processing & Emailing...' : result ? 'Run Again' : 'Run'}
       </button>
 
       {/* Error */}
