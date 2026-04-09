@@ -85,7 +85,7 @@ export default function Dashboard() {
             <li>• Modules 1–3 require file uploads. Use sample files from <code className="bg-gray-100 px-2 py-1 rounded">sample_data/</code></li>
             <li>• Modules 4–6 auto-generate data internally (no upload needed)</li>
             <li>• All outputs are downloadable as Excel or PDF</li>
-            <li>• Backend must be running on http://localhost:5000</li>
+            <li>• Backend must be running on http://localhost:4000</li>
           </ul>
         </div>
       </div>
