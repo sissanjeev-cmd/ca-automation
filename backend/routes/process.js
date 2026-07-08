@@ -10,7 +10,9 @@ const router = express.Router();
 const UPLOADS = path.join(__dirname, '..', 'uploads');
 const OUTPUTS = path.join(__dirname, '..', 'outputs');
 const PY_DIR = path.join(__dirname, '..', 'python');
-const PY = process.env.PYTHON_BIN || 'python3';
+const PY =
+  process.env.PYTHON_BIN ||
+  path.join(__dirname, "..", "python", ".venv", "bin", "python3");
 
 // Run a python script with JSON args; resolves with parsed JSON stdout
 function runPython(script, payload) {
@@ -129,13 +131,13 @@ async function sendClientEmails(clients, outputDir, subjectFn, bodyFn) {
 
   for (const c of clients) {
     const recipient = isTest ? TEST_EMAIL : c.email;
-    const subject   = subjectFn(c);
+    const subject = subjectFn(c);
     try {
       await transporter.sendMail({
-        from:        `"S.K. Sharma & Associates" <${SENDER_EMAIL}>`,
-        to:          recipient,
+        from: `"S.K. Sharma & Associates" <${SENDER_EMAIL}>`,
+        to: recipient,
         subject,
-        text:        bodyFn(c),
+        text: bodyFn(c),
         attachments: [{ filename: c.file, path: path.join(outputDir, c.file) }],
       });
       report.push({ name: c.name, email: c.email, deliveredTo: recipient, sent: true });
@@ -163,13 +165,13 @@ router.post('/tax-compare', async (req, res) => {
       result.clients,
       OUTPUTS,
       (_c) => `Tax Computation Statement Old Vs New Tax Regime`,
-      (c)  => `Dear ${c.name},\n\nPlease find attached your Tax Computation Statement for Assessment Year 2026-27 (Financial Year 2025-26).\n\n` +
-              `Summary:\n` +
-              `  • Tax under Old Regime : ₹ ${Number(c.old_tax).toLocaleString('en-IN')}\n` +
-              `  • Tax under New Regime : ₹ ${Number(c.new_tax).toLocaleString('en-IN')}\n` +
-              `  • Recommended Regime  : ${c.regime}\n\n` +
-              `Kindly review the attached statement. For any queries, please contact us.\n\n` +
-              `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
+      (c) => `Dear ${c.name},\n\nPlease find attached your Tax Computation Statement for Assessment Year 2026-27 (Financial Year 2025-26).\n\n` +
+        `Summary:\n` +
+        `  • Tax under Old Regime : ₹ ${Number(c.old_tax).toLocaleString('en-IN')}\n` +
+        `  • Tax under New Regime : ₹ ${Number(c.new_tax).toLocaleString('en-IN')}\n` +
+        `  • Recommended Regime  : ${c.regime}\n\n` +
+        `Kindly review the attached statement. For any queries, please contact us.\n\n` +
+        `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
     );
 
     const zipName = createZip(result.files, OUTPUTS);
@@ -195,7 +197,7 @@ router.post('/send-reminders', async (req, res) => {
 
     // Generate PDFs only for clients with GST Return = "No"
     const result = await runPython('reminders.py', {
-      output_dir:  OUTPUTS,
+      output_dir: OUTPUTS,
       master_file: masterFile,
     });
 
@@ -212,8 +214,8 @@ router.post('/send-reminders', async (req, res) => {
       OUTPUTS,
       (c) => `GST Filing Reminder – ${c.month}`,
       (c) => `Dear ${c.name},\n\nThis is a reminder that your GST return for ${c.month} is pending.\n\n` +
-             `Please share the required documents at the earliest to avoid late fees or penalties under the GST Act, 2017.\n\n` +
-             `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
+        `Please share the required documents at the earliest to avoid late fees or penalties under the GST Act, 2017.\n\n` +
+        `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
     );
 
     // Mark sent clients as "Yes" in client_master.xlsx
@@ -221,14 +223,14 @@ router.post('/send-reminders', async (req, res) => {
     if (sentNames.length > 0) {
       await runPython('update_gst_master.py', {
         master_file: masterFile,
-        sent_names:  sentNames,
+        sent_names: sentNames,
       });
     }
 
     const zipName = createZip(result.files, OUTPUTS);
     res.json({
       ok: true,
-      count:       result.files.length,
+      count: result.files.length,
       totalPending: result.total_pending,
       zipUrl: fileUrl(req, zipName),
       emailReport,
@@ -248,7 +250,7 @@ router.post('/year-end', async (req, res) => {
     const investFile = invest ? path.join(UPLOADS, invest) : SAMPLE_INVEST;
 
     const result = await runPython('year_end.py', {
-      output_dir:  OUTPUTS,
+      output_dir: OUTPUTS,
       invest_file: investFile,
       master_file: SAMPLE_MASTER,
     });
@@ -257,10 +259,10 @@ router.post('/year-end', async (req, res) => {
       result.clients,
       OUTPUTS,
       (_c) => `Draft Tax Computation`,
-      (c)  => `Dear ${c.name},\n\nPlease find enclosed your Tax Computation Statement for Assessment Year 2026-27 (Financial Year 2025-26) for your kind review.\n\n` +
-              `We request you to go through the enclosed computation carefully and verify the figures against your records. ` +
-              `In case you notice any discrepancies or wish to update any details, kindly revert to us at the earliest so that we may make the necessary corrections before finalisation.\n\n` +
-              `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
+      (c) => `Dear ${c.name},\n\nPlease find enclosed your Tax Computation Statement for Assessment Year 2026-27 (Financial Year 2025-26) for your kind review.\n\n` +
+        `We request you to go through the enclosed computation carefully and verify the figures against your records. ` +
+        `In case you notice any discrepancies or wish to update any details, kindly revert to us at the earliest so that we may make the necessary corrections before finalisation.\n\n` +
+        `Warm Regards,\nS.K. Sharma & Associates\nChartered Accountants`,
     );
 
     const zipName = createZip(result.files, OUTPUTS);
