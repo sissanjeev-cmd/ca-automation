@@ -1,33 +1,32 @@
-# Sensitive files
-Anthropic API Key
-
-# Nested git repos with no remote (can't be tracked as submodule)
-All Of My Claude Skills/
-financial-scenario-analysis/frontend/
-
-# Environment files with secrets
+# Environment
 .env
-**/.env
+.env.local
+.env.*.local
 
-# Node modules
+# Dependencies
 node_modules/
-**/node_modules/
+*/node_modules/
+__pycache__/
+*.pyc
 
-# Remotion compiled output chrome binary
-remotion-project/.remotion/
+# Build outputs
+.next/
+out/
+dist/
 
-# macOS
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
 .DS_Store
-.AppleDouble
-.LSOverride
+Thumbs.db
 
-# Office lock files
-.~lock.*
-
-# Claude local config
-.claude/
-
-# Large binary files
-*.xlsx
-*.docx
-*.png
+# App
+backend/uploads/*
+backend/outputs/*
+!backend/uploads/.gitkeep
+!backend/outputs/.gitkeep
